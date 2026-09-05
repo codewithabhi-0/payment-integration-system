@@ -1,0 +1,37 @@
+services:
+
+  eureka-service:
+    image: eureka-service-registry
+    container_name: eureka-sr-con
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+    networks:
+      - local-network
+
+  paypal-provider-service:
+    image: paypal-provider-service
+    container_name: paypal-provider-con
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+    env_file:
+      - ./env/paypal-provider-service/qa.env
+    networks:
+      - local-network
+
+  payment-processing-service:
+    image: payment-processing-service
+    container_name: processing-service-con
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+    networks:
+      - local-network
+
+networks:
+  local-network:
+    driver: bridge
