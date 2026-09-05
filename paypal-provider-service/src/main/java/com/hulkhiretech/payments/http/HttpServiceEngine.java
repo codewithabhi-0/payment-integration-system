@@ -1,0 +1,84 @@
+package com.hulkhiretech.payments.http;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.RestClient;
+
+import com.hulkhiretech.payments.constant.ErrorCodeEnum;
+import com.hulkhiretech.payments.exception.PayPalproviderException;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Component responsible for making HTTP calls. Method is intentionally left
+ * without implementation per instructions.
+ */
+@Component
+@Slf4j
+@RequiredArgsConstructor
+public class HttpServiceEngine {
+
+	private final RestClient restClient;
+
+	/**
+	 * Make an HTTP call and return the response as a String.
+	 * No implementation provided here on purpose.
+	 * @param httpRequest 
+	 *
+	 * @return response as String, or null if not implemented
+	 */
+	
+	
+	
+	public ResponseEntity<String> makeHttpCall(HttpRequest httpRequest) {
+		log.info("HttpServiceEngine.makeHttpCall() called - no implementation provided");
+
+		try {
+			ResponseEntity<String> httpResponse = restClient.method(httpRequest.getHttpmethod())
+					.uri(httpRequest.getUrls())
+					.headers(restClientHttpHeaders -> restClientHttpHeaders
+							.addAll(httpRequest.getHttpheaders())) 
+					.body(httpRequest.getBody())
+					.retrieve()   
+					.toEntity(String.class);
+			log.info("HTTP call successful, response={}", httpResponse);
+
+			return httpResponse;
+
+		} catch (HttpClientErrorException | HttpServerErrorException e) {
+			log.error("HTTP error during call: status code={}, response body={}", 
+					e.getStatusCode(), e.getResponseBodyAsString(), e);
+			
+			
+            // if server is 503 or 504, then throw PaypalProviderException
+			if (e.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE || 
+					e.getStatusCode() == HttpStatus.GATEWAY_TIMEOUT) {
+				log.error("PayPal service is unavailable or gateway timed out");
+				throw new PayPalproviderException(
+						ErrorCodeEnum.UNABLE_TO_CONNECT_TO_PAYPAL.getErrorCode(),
+						ErrorCodeEnum.UNABLE_TO_CONNECT_TO_PAYPAL.getErrorMessage(),
+						HttpStatus.valueOf(e.getStatusCode().value()));
+			}
+			
+			// create object of ResponseEntity with error details and return it instead of null
+			ResponseEntity<String> errorResponse = ResponseEntity
+					.status(e.getStatusCode())
+					.body(e.getResponseBodyAsString());
+			log.info("Returning error response: {}", errorResponse);
+			
+			return errorResponse;
+		} catch (Exception e) {
+			log.error("Unexpected error during HTTP call", e);
+			
+			throw new PayPalproviderException(
+					ErrorCodeEnum.UNABLE_TO_CONNECT_TO_PAYPAL.getErrorCode(),
+					ErrorCodeEnum.UNABLE_TO_CONNECT_TO_PAYPAL.getErrorMessage(),
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+}

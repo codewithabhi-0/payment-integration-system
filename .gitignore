@@ -49,3 +49,6 @@ Thumbs.db
 *.wmv
 
 .data/minio/ 
+.env
+.env.*
+!.env.example
