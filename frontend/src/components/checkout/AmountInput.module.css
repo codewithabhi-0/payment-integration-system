@@ -1,0 +1,11 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quickLabel {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
